@@ -13,8 +13,8 @@ npm run verify-vendor     # cd vendor && sha256sum -c SHA256SUMS
 
 ## Updating pdf.js
 
-3.11.174 is in the CVE-2024-4367 range; mitigations are in
-`../SECURITY.md`. Current pdf.js
+This is the top maintenance item (3.11.174 is in the CVE-2024-4367
+range; mitigations are documented in `../SECURITY.md`). Current pdf.js
 is ESM-only: no UMD global, no classic-script worker preload. An update
 therefore means, in one change:
 
@@ -34,7 +34,7 @@ therefore means, in one change:
    non-embedded fonts/rotated/password/XFA), desktop + mobile, and
    update NOTICE hashes, `SHA256SUMS`, SECURITY.md, and CHANGELOG.
 
-If the update keeps the old
+Do not drop a new pdf.js in blind. If the update keeps the old
 dynamic-code patches, re-apply them and record the exact steps here;
 if upstream fixed the issue, say so in NOTICE and drop the patch notes.
 
@@ -51,7 +51,37 @@ Hashes in NOTICE and `SHA256SUMS` must match the shipped bytes, the
 modification list must match the actual diff from upstream, and
 `npm run verify-vendor` must pass before release (see RELEASING.md).
 
-A 6.5.438 spike (2026-12-30) passed both suites in Chromium; not
-adopted because ESM/module workers break `file://` and vendor size
-grows ~1.4 MB to ~6.0 MB. JPX/JBIG2/CCITT/CJK/XFA fixtures are
-still missing.
+## Spike: pdf.js 6.5.438 (2026-12-30, /tmp only — not adopted)
+
+A throwaway copy with pdf.js 6.5.438 vendored passed both suites in
+Chromium (44/44 + 26/26). What the swap actually took:
+
+1. External module bootstrap (`src/bootstrap.mjs` importing
+   `vendor/pdf.min.mjs`, setting `workerSrc` to the module worker) —
+   inline modules are blocked by the CSP, correctly. Classic app
+   scripts run before the module, so opening a file immediately raced
+   it ("Tools failed to load"); the spike added a readiness wait in
+   `loadBytes`. A real swap should gate the Open button instead.
+2. CSP widened: `script-src 'self' 'wasm-unsafe-eval'`,
+   `connect-src 'self'`, `font-src 'self'`. pdf.js also tries a
+   `data:,` image on load, blocked by `img-src 'none'`; harmless in
+   tests, identify before widening `img-src`.
+3. Assets vendored: `cmaps/` (1.7 MB), `standard_fonts/` (816 KB),
+   `wasm/` (1.4 MB), `iccs/` (20 KB); `pdf.min.mjs` 464 KB,
+   `pdf.worker.min.mjs` 1.3 MB. Vendor total ~6.0 MB vs ~1.4 MB.
+   `getDocument` needs `cMapUrl`/`standardFontDataUrl`/`wasmUrl`/
+   `iccUrl`. The test static server needs `.mjs`/`.wasm` MIME types.
+4. API changes that bit: `setFillRGBColor` arg is now `["#rrggbb"]`
+   (all fills normalised to it) — unhandled, white text reads as
+   black and white-on-white is missed. Fixed in `src/app-scan.js`
+   (both shapes handled). `getAttachments()`/`getJSActions()` Map
+   returns normalised there too. `isEvalSupported`/`enableXfa` are
+   still passed and ignored without error; XFA behaviour unverified.
+
+Why not swapped yet: open-from-disk (`file://`) breaks — ESM and
+module workers are blocked there, and the README promises it; that
+is a product decision (http-only vs single-file bundle). JPX/JBIG2/
+CCITT/CJK/XFA/non-embedded-font fixtures and Firefox/Safari
+module-worker runs are still missing. NOTICE would need the new
+licence files (cmaps, Foxit/Liberation standard fonts, JBIG2,
+OpenJPEG, QCMS, QuickJS, ICC profiles) and fresh hashes.
