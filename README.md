@@ -4,14 +4,14 @@
 
 Check a PDF before you send it. Free, open source, runs entirely on your device.
 
-**Version 0.3.0 (2026-12-30)** — the first public release, published on
+**Version 0.3.1 (2026-12-30)** — published on
 Ascend Security: use it in your browser at
 <https://ascendsecurity.co/pdf-tool>, or download the source zip
-(`ascend-pdf-security-0.3.0.zip`) from that page. The live tool runs
+(`ascend-pdf-security-0.3.1.zip`) from that page. The live tool runs
 this exact version.
 
-Repo docs may be newer than the 0.3.0 zip. The zip and live tool are
-the exact 0.3.0 build; runtime files here match them.
+Repo docs may be newer than the 0.3.1 zip. The zip and live tool are
+the exact 0.3.1 build; runtime files here match them.
 
 Drop a PDF in. It shows what is hiding in it — text under fake black bars,
 metadata, comments, attachments, scripts, sensitive lines. Fix it, or press
