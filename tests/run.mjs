@@ -302,7 +302,7 @@ if (dl) {
   fs.writeFileSync(path.join(out, 'sample-safe-text.txt'), info.text);
   console.log('--- safe text ---\n' + info.text.slice(0, 800));
   console.log('--- safe metadata ---', JSON.stringify(info.info));
-  const raw = bytes.toString('latin1');
+  const raw = bytes.toString('latin1').replace(/startxref\s*\d+/g,''); // xref offset can contain '4111' by chance
   check('safe copy is raster rebuild (2 pages, no text layer)', info.pages === 2 && info.text.trim() === '');
   check('safe copy bytes: no sensitive strings', !/jordan\.miller|519-555|4111|046 454|N6A 1C2|password/i.test(raw));
   check('safe copy metadata blank', !info.info || (!info.info.Title && !info.info.Author && !info.info.Creator));

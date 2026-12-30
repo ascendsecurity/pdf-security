@@ -65,6 +65,8 @@ check('desktop post-scan: verdict+Make safe+Download visible',
   await page.locator('#verdict').isVisible() && await page.locator('#safebtn').isVisible() && await page.locator('#exportbtn').isVisible());
 await page.screenshot({path:path.join(out,'desktop-sample.png')});
 
+// Protect/redact is the default; edit hotspots live under Edit tab
+await page.click('[data-tab="edit"]');await page.waitForTimeout(400);
 // capture word boxes before modes change overlay
 const boxes={};
 for(const t of ['Sourdough','Croissants','Delivery','Holiday','Thank you']) boxes[t]=await hotBox(page,t);
@@ -87,29 +89,30 @@ await page.click('#redo'); await page.waitForTimeout(400);
 check('redo restores edit', (await overlayText(page)).includes('ZZEDITED'));
 
 // 3. redact by word search
+await page.click('[data-tab="protect"]'); await page.waitForTimeout(300);
 await page.fill('#search','Croissants');
 await page.click('#searchbtn'); await page.waitForTimeout(500);
 check('redact-by-word adds black box', await boxCount(page,'.box.black')>=1,
   'black='+await boxCount(page,'.box.black'));
 
 // 4. redact drag over Delivery line
-await page.click('[data-mode="edit"]'); await page.waitForTimeout(200);
+await page.click('[data-tab="edit"]'); await page.click('[data-mode="edit"]'); await page.waitForTimeout(200);
 let b=await scrollToWord(page,'Delivery') || boxes['Delivery'];
-await page.click('[data-mode="redact"]'); await page.waitForTimeout(300);
+await page.click('[data-tab="protect"]'); await page.click('[data-mode="redact"]'); await page.waitForTimeout(300);
 await drag(page,b.x-4,b.y+2,b.x+b.w+40,b.y+b.h-2);
 check('redact drag adds black box', await boxCount(page,'.box.black')>=2,
   'black='+await boxCount(page,'.box.black'));
 
 // 5. erase drag over Holiday line
-await page.click('[data-mode="edit"]'); await page.waitForTimeout(200);
+await page.click('[data-tab="edit"]'); await page.click('[data-mode="edit"]'); await page.waitForTimeout(200);
 b=await scrollToWord(page,'Holiday') || boxes['Holiday'];
-await page.click('[data-mode="erase"]'); await page.waitForTimeout(300);
+await page.click('[data-tab="protect"]'); await page.click('[data-mode="erase"]'); await page.waitForTimeout(300);
 await drag(page,b.x-4,b.y+2,b.x+b.w+40,b.y+b.h-2);
 check('erase drag adds erase box', await boxCount(page,'.box.erase')>=1,
   'erase='+await boxCount(page,'.box.erase'));
 
 // 6. add text in empty area (below Thank-you line)
-await page.click('[data-mode="add"]'); await page.waitForTimeout(300);
+await page.click('[data-tab="edit"]'); await page.click('[data-mode="add"]'); await page.waitForTimeout(300);
 await page.evaluate(()=>{document.querySelector('#stage').scrollTop=520;});
 await page.waitForTimeout(400);
 const wrap=await page.evaluate(()=>{const r=document.querySelector('#pagewrap').getBoundingClientRect();const st=document.querySelector('#stage').getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,stageBottom:st.bottom};});
@@ -122,7 +125,7 @@ await page.click('#editorsave'); await page.waitForTimeout(500);
 check('added text in overlay', (await overlayText(page)).includes('ZZADDED'));
 
 // 7. cover & retype: edit-mode drag over Thank-you line (start left of hot button)
-await page.click('[data-mode="edit"]'); await page.waitForTimeout(300);
+await page.click('[data-tab="edit"]'); await page.click('[data-mode="edit"]'); await page.waitForTimeout(300);
 b=await scrollToWord(page,'INVOICE') || boxes['Thank you'];
 const wrapX=await page.evaluate(()=>document.querySelector('#pagewrap').getBoundingClientRect().x);
 await drag(page,Math.max(wrapX+8,b.x-70),b.y+3,b.x+b.w+10,b.y+b.h-3);
@@ -162,6 +165,7 @@ check('mobile no horizontal overflow',
 await mob.screenshot({path:path.join(out,'mobile-sample.png')});
 
 // mobile edit: tap a word near top (INVOICE / Jordan)
+await mob.click('[data-tab="edit"]'); await mob.waitForTimeout(400);
 let mb=await hotBox(mob,'Jordan') || await hotBox(mob,'INVOICE');
 console.log('mobile box',JSON.stringify(mb));
 if(isFirefox) await mob.mouse.click(mb.x+Math.min(30,mb.w/2), mb.y+mb.h/2);
@@ -174,7 +178,7 @@ await mob.click('#editorsave'); await mob.waitForTimeout(500);
 check('mobile edit applied', (await overlayText(mob)).includes('ZZMOBILE'));
 
 // mobile redact drag
-await mob.click('[data-mode="redact"]'); await mob.waitForTimeout(300);
+await mob.click('[data-tab="protect"]'); await mob.click('[data-mode="redact"]'); await mob.waitForTimeout(300);
 mb=await mob.evaluate(()=>{const r=document.querySelector('#pagewrap').getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};});
 await drag(mob, mb.x+30, mb.y+120, mb.x+mb.w-40, mb.y+150);
 check('mobile redact drag adds black box', await boxCount(mob,'.box.black')>=1,
