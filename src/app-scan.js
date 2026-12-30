@@ -4,7 +4,7 @@
 /* Credential assignments only — not advice. The value capture takes
    up to four words so "password: correct horse battery" redacts the
    whole value, not just the first word. */
-const CREDENTIAL_RE=/\b(?:password|passwd|pwd|passcode|pin|api[\s_-]?key|private[\s_-]?key|secret|token)\s*[:=]\s*["']?(?!(?:must|should|never|required|expires?|reset|change|changed|updated|at\s+least|minimum|do\s+not|is|was|the|your|[\*•]+)\b)\S{3,}(?: (?![A-Z][a-z]+(?:\s|$))\S+){0,3}/gi;
+const CREDENTIAL_RE=/\b(?:password|passwd|pwd|passcode|pin|api[\s_-]?key|private[\s_-]?key|secret|token)\s*[:=]\s*["']?(?!(?:must|should|never|required|expires?|reset|change|changed|updated|at\s+least|minimum|do\s+not|is|was|the|your|[\*•]+)\b)\S{3,}(?: (?!(?:password|passwd|pwd|passcode|pin|api[\s_-]?key|private[\s_-]?key|secret|token)\s*[:=])(?![A-Z][a-z]+(?:\s|$))\S+){0,3}/gi;
 function luhnOk(str){const d=str.replace(/\D/g,'');if(d.length<9)return false;let t=0;
   for(let i=0;i<d.length;i++){let x=+d[d.length-1-i];if(i%2===1){x*=2;if(x>9)x-=9;}t+=x;}
   return t%10===0;}
