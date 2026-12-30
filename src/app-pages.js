@@ -6,9 +6,14 @@ document.querySelectorAll('[data-tab]').forEach(b=>{
       o.classList.toggle('on',o===b);
       o.setAttribute('aria-selected',o===b?'true':'false');});
     document.querySelectorAll('[data-panel]').forEach(p=>{p.hidden=p.dataset.panel!==b.dataset.tab;});
-    /* sensible default tool per tab; Protect keeps redact/erase choice */
+    /* sensible default tool per tab; Protect keeps redact/erase/scroll choice.
+       Home/Pages never trap touch scrolling in a drawing tool. On touch
+       devices Protect lands in Scroll so a swipe on the PDF moves the page;
+       Redact/Erase arm drawing only when tapped. Desktop keeps Redact. */
     if(b.dataset.tab==='edit'&&!['edit','add','highlight','sign','image'].includes(S.mode))setMode('edit');
-    if(b.dataset.tab==='protect'&&!['redact','erase'].includes(S.mode))setMode('redact');
+    if(b.dataset.tab==='home'||b.dataset.tab==='pages')setMode('scroll',true);
+    if(b.dataset.tab==='protect'&&!['redact','erase','scroll'].includes(S.mode))
+      setMode(matchMedia('(pointer:coarse)').matches?'scroll':'redact',true);
   };
 });
 $('homeopen').onclick=()=>{if(!S.busy)$('file').click();};

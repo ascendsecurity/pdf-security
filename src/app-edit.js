@@ -109,7 +109,7 @@ function samplePointBg(x,baseline,size){
 function renderOverlay(){
   const ov=$('overlay');if(!viewport||!S.doc)return;
   ov.querySelectorAll(':scope > *:not(#dragrect)').forEach(e=>e.remove());
-  ov.className=(S.mode==='redact'||S.mode==='erase'||S.mode==='highlight')?'drawing':(S.coverArm?'coverarm':'');
+  ov.className=(S.mode==='redact'||S.mode==='erase'||S.mode==='highlight')?'drawing':(S.mode==='scroll'?'scrolling':(S.coverArm?'coverarm':''));
   updatePageNotice();
   const pg=S.pages[S.page-1];if(!pg)return;
   const scale=S.fitScale*S.zoom;
@@ -273,13 +273,18 @@ document.querySelectorAll('[data-mode]').forEach(b=>{
   document.querySelectorAll('[data-mode]').forEach(o=>{
     o.classList.toggle('on',o===b);
     o.setAttribute('aria-pressed',o===b?'true':'false');});
-  if(S.mode==='erase'||S.mode==='redact')$('searchbtn').textContent=S.mode==='erase'?'Erase all':'Redact all';
+  if(S.mode==='erase'||S.mode==='redact'||S.mode==='scroll')$('searchbtn').textContent=S.mode==='erase'?'Erase all':'Redact all';
   renderOverlay();
+  if(window.__suppressModeToast)return;
   toast(S.mode==='edit'&&pageNoText()
     ?'No editable text on this page — drag over a word to cover & retype it'
-    :{edit:'Click any text to edit it',redact:'Drag over an area to redact it',erase:'Drag over an area to erase it',add:'Click on the page to add text',highlight:'Drag over an area to highlight it',sign:'Tap the page to place your signature',image:'Tap the page to place the image'}[S.mode]);
+    :{edit:'Click any text to edit it',redact:'Drag over an area to redact it',erase:'Drag over an area to erase it',add:'Click on the page to add text',highlight:'Drag over an area to highlight it',scroll:'Swipe on the page to scroll — tap Redact or Erase to draw',sign:'Tap the page to place your signature',image:'Tap the page to place the image'}[S.mode]);
   };
 });
+/* Touch devices land in Scroll: the drawing overlay covers the whole
+   page with touch-action:none, so landing in Redact made the PDF
+   impossible to scroll on a phone. Desktop keeps Redact. */
+if(matchMedia('(pointer:coarse)').matches)setMode('scroll',true);
 /* The editable text run nearest a screen point (distance to its box,
    in CSS px). Expanded tap targets can overlap neighbouring lines, so
    clicks resolve to the closest run instead of whichever target is on
@@ -325,6 +330,7 @@ function overlayPoint(e){
 }
 let dragStart=null,editStart=null,activePointer=null;
 $('overlay').addEventListener('pointerdown',e=>{
+  if(S.mode==='scroll')return; /* native touch pan scrolls the stage */
   if(activePointer!==null)return; /* second finger / pinch must not hijack a drag */
   if(!S.doc||e.target.closest('button'))return;
   activePointer=e.pointerId;

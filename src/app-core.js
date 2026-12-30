@@ -124,9 +124,9 @@ function flashNotice(){
     try{bar.scrollIntoView({block:'nearest'});}catch(e){}
   }
 }
-function setMode(mode){
+function setMode(mode,silent){
   const btn=document.querySelector('[data-mode="'+mode+'"]');
-  if(btn)btn.click();
+  if(btn){if(silent)window.__suppressModeToast=true;btn.click();window.__suppressModeToast=false;}
   else{ /* placement modes (sign/image) have no ribbon button */
     S.mode=mode;S.coverArm=false;
     document.querySelectorAll('[data-mode]').forEach(o=>{
@@ -168,9 +168,9 @@ async function openFile(f){
     if(bytes[i]===0x25&&bytes[i+1]===0x50&&bytes[i+2]===0x44&&bytes[i+3]===0x46&&bytes[i+4]===0x2d){isPdf=true;break;}
   }
   if(!isPdf){S.busy=false;setStatus('');banner('That is not a PDF file, whatever its name says. Pick a real PDF.','bad');return;}
-  loadBytes(bytes,f.name,'');
+  loadBytes(bytes,f.name,'',{fresh:true});
 }
-async function loadBytes(bytes,name,password){
+async function loadBytes(bytes,name,password,opts){
   if(!window.pdfjsLib||!window.PDFLib){S.busy=false;banner('Tools failed to load. Reload the page.','bad');return;}
   bytes=new Uint8Array(bytes);
   S.busy=true;$('scanline').textContent='Opening…';
@@ -200,6 +200,11 @@ async function loadBytes(bytes,name,password){
     $('banner').className='';
     $('empty').style.display='none';$('work').classList.add('show');document.body.classList.add('loaded');
     S.quality='high';const qsel=$('quality');if(qsel)qsel.value='high';
+    if(opts&&opts.fresh){ /* a new document never inherits a drawing tool:
+       phones land in Scroll (swipe moves the page), desktop in Redact */
+      setMode(matchMedia('(pointer:coarse)').matches?'scroll':'redact',true);
+      const pt=document.querySelector('[data-tab="protect"]');if(pt)pt.click();
+    }
     /* thumbnail rail first, so page fit accounts for its width */
     thumbsBuilt=false;$('thumbs').textContent='';
     if(window.innerWidth>820)$('thumbs').classList.add('show');else $('thumbs').classList.remove('show');
@@ -236,7 +241,7 @@ async function loadBytes(bytes,name,password){
   }finally{S.busy=false;$('openbtn').disabled=false;$('dropopen').disabled=false;}
 }
 $('modalcancel').onclick=()=>{$('modal').classList.remove('show');$('modalinput').value='';pendingBytes=null;setStatus('');banner('Open cancelled.','warn');};
-$('modalok').onclick=()=>{const p=$('modalinput').value;$('modalinput').value='';$('modal').classList.remove('show');const pb=pendingBytes;pendingBytes=null;if(pb)loadBytes(pb.bytes,pb.name,p);};
+$('modalok').onclick=()=>{const p=$('modalinput').value;$('modalinput').value='';$('modal').classList.remove('show');const pb=pendingBytes;pendingBytes=null;if(pb)loadBytes(pb.bytes,pb.name,p,{fresh:true});};
 $('modalinput').addEventListener('keydown',e=>{if(e.key==='Enter')$('modalok').click();if(e.key==='Escape')$('modalcancel').click();});
 
 /* ---------- raw + content-stream inspection ---------- */
