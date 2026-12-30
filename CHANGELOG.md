@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 — 2026-12-30
+
+### Fixed
+- Credential lines sitting right next to each other could be missed:
+  when a page's text was joined together, one credential's value
+  could swallow the lines after it, so a following password,
+  passcode, or API key line never got flagged — and could stay
+  visible in a "Make safe to send" copy. The scan now stops each
+  value before the next credential line, so every one is flagged
+  and covered. Advice text ("password must be…") is still not
+  flagged. If you downloaded 0.3.0, replace it with this version.
+
 ## 0.3.0 — 2026-12-30
 
 First public release, published on Ascend Security
