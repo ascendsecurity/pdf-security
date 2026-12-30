@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>PDF Security — check a PDF before you send it</title>
+<meta name="description" content="Free, open-source, local-only PDF checker. Nothing is uploaded.">
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div class="brand"><small>Ascend Security</small>PDF Security</div>
+    <span class="filemeta" id="filemeta"></span>
+    <button type="button" class="chip" id="verdict" hidden title="Details" aria-expanded="false"></button>
+    <div class="spacer"></div>
+    <button id="issuesbtn" type="button" aria-expanded="false">Details</button>
+    <button id="openbtn" type="button">Open PDF</button>
+    <button id="exportbtn" type="button" hidden title="Download the edited PDF">Download</button>
+    <button id="safebtn" type="button" class="primary" hidden>Make safe to send</button>
+  </header>
+
+  <div id="banner" role="status"></div>
+
+  <main>
+    <section id="empty">
+      <h1>Check a PDF before you send it.</h1>
+      <div id="drop">
+        <button class="primary" id="dropopen" type="button">Open PDF</button>
+        <p id="openstatus" role="status"></p>
+      </div>
+      <p class="local">Nothing is uploaded. <a href="samples/sample-invoice.pdf" download>Sample</a></p>
+    </section>
+
+    <section id="work">
+      <aside id="findings" aria-label="Scan findings">
+        <div class="fhead"><h2>Scan</h2><button type="button" id="findclose">Close ✕</button></div>
+        <div id="scanline">—</div>
+        <div id="flist"></div>
+        <div id="docinfo"></div>
+      </aside>
+
+      <div id="viewer">
+        <div id="toolbar">
+          <div class="seg" role="group" aria-label="Tool">
+            <button type="button" data-mode="edit" class="on" title="Tap any text on the page to change it">✎ Edit</button>
+            <button type="button" data-mode="redact" title="Drag over an area to black it out and remove it">■ Redact</button>
+            <button type="button" data-mode="erase" title="Drag over an area to remove it, leaving blank space">✕ Erase</button>
+            <button type="button" data-mode="add" title="Tap on the page to add text there">＋ Add</button>
+          </div>
+          <div id="searchwrap">
+            <input type="text" id="search" placeholder="Word or phrase to remove…" aria-label="Word or phrase to redact" autocomplete="off" maxlength="200">
+            <button type="button" id="searchbtn">Redact all</button>
+          </div>
+          <div class="tgroup">
+            <button type="button" id="removebars" title="Remove black bars covering text" disabled>No black bars</button>
+            <button type="button" id="undo" disabled>Undo</button>
+            <button type="button" id="redo" disabled>Redo</button>
+            <button type="button" id="thumbbtn">Pages</button>
+          </div>
+        </div>
+        <div id="thumbs"></div>
+        <div id="pagenotice" role="status">
+          <div class="nt" id="pagenoticetext"></div>
+          <button type="button" class="primary" id="noticecover">Cover &amp; retype</button>
+          <button type="button" id="noticeerase">Erase</button>
+          <button type="button" id="noticeredact">Redact</button>
+          <button type="button" id="noticeadd">Add text</button>
+        </div>
+        <div id="stage">
+          <div id="pagewrap">
+            <canvas id="pagecanvas"></canvas>
+            <div id="overlay"><div id="dragrect"></div></div>
+          </div>
+        </div>
+        <div id="pager">
+          <button type="button" id="prev">‹ Prev</button>
+          <span class="plabel">Page</span>
+          <input type="number" id="pagenum" min="1" value="1" aria-label="Page number">
+          <span id="pagecount">/ 1</span>
+          <button type="button" id="next">Next ›</button>
+          <button type="button" id="zoomout" aria-label="Zoom out">−</button>
+          <button type="button" id="fitbtn" title="Fit page to width">Fit</button>
+          <button type="button" id="zoomin" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="editor" role="dialog" aria-modal="true" aria-label="Edit text">
+  <label id="editorlabel" for="editorinput">Edit text</label>
+  <input type="text" id="editorinput" autocomplete="off" maxlength="1000">
+  <div class="sizes" id="editorsizes"><span>Size</span>
+    <button type="button" data-size="10">S</button>
+    <button type="button" data-size="12" class="on">M</button>
+    <button type="button" data-size="16">L</button>
+    <button type="button" data-size="22">XL</button>
+  </div>
+  <div class="colors"><span>Colour</span>
+    <div id="swatches" role="group" aria-label="Text colour"></div>
+    <input type="color" id="editorcustom" aria-label="Custom colour" title="Custom colour">
+  </div>
+  <div id="editorpreview" aria-hidden="true">Aa</div>
+  <div class="row">
+    <button type="button" class="primary" id="editorsave">Save</button>
+    <button type="button" id="editordelete">Delete text</button>
+    <button type="button" id="editorcancel">Cancel</button>
+  </div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modaltitle">
+  <div class="card">
+    <h3 id="modaltitle">Password needed</h3>
+    <p id="modalmsg">This PDF is password-protected.</p>
+    <label class="sr" for="modalinput">PDF password</label>
+    <input type="password" id="modalinput" placeholder="Password" autocomplete="current-password">
+    <div class="modalbtns">
+      <button type="button" class="primary" id="modalok">Open</button>
+      <button type="button" id="modalcancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+<div id="toast" role="status"></div>
+<script src="src/version.js"></script>
+<script src="src/app-core.js"></script>
+<script src="src/app-scan.js"></script>
+<script src="src/app-edit.js"></script>
+<script src="src/app-export.js"></script>
+</body>
+</html>

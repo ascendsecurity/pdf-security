@@ -1,0 +1,73 @@
+PDF Security — third-party notices
+===================================
+
+Bundled libraries in vendor/ are not covered by this project's MIT
+licence. Each keeps its own licence below / in licenses/.
+
+----------------------------------------------------------------------
+pdf.js 3.11.174 — vendor/pdf.min.js, vendor/pdf.worker.min.js
+Copyright 2023 Mozilla Foundation. Apache License 2.0
+(full text: licenses/Apache-2.0.txt). In-file notices preserved.
+
+MODIFICATIONS by Ascend Security (Apache-2.0 section 4b):
+  - Both files: FeatureTest.isEvalSupported hard-coded to false.
+  - pdf.min.js: eval("require") replaced with globalThis.require.
+  - pdf.worker.min.js: the PostScript/glyph compilers' dynamic-code
+    path returns a throwing stub instead of compiling generated source
+    with new Function(...).
+  These disable dynamic-code paths; they are the documented workaround
+  for CVE-2024-4367 in this old version, not a fix. See SECURITY.md.
+  sha256 pdf.min.js        7e42afb83c633ae3e2a1ce54e58ea4f04f9e1e1b7395d2b4a20c74191c6056cd
+  sha256 pdf.worker.min.js c7ba5b5d80cebdb1baf0fa16264c3429c87bfcb946ee1978fa9fad3d649cd600
+
+----------------------------------------------------------------------
+pdf-lib — vendor/pdf-lib.min.js
+sha256 0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
+(version string is not present in the bundle; pinned by hash above)
+
+MIT License — Copyright (c) 2019 Andrew Dillon
+Also covers @pdf-lib/standard-fonts (MIT, Andrew Dillon; Adobe Core-14
+AFM font metrics) and @pdf-lib/upng (MIT, Copyright (c) 2017 Photopea).
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial
+portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT
+WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Bundled inside pdf-lib:
+  - pako — MIT and Zlib. Copyright (C) 2014-2017 by Vitaly Puzrin and
+    Andrei Tuputcyn (MIT terms as above); zlib parts Copyright (C)
+    1995-2013 Jean-loup Gailly and Mark Adler. Zlib licence: this software is provided 'as-is',
+    without any express or implied warranty. In no event will the
+    authors be held liable for any damages arising from the use of this
+    software. Permission is granted to anyone to use this software for
+    any purpose, including commercial applications, and to alter it and
+    redistribute it freely, subject to the following restrictions:
+    (1) The origin of this software must not be misrepresented; you must
+    not claim that you wrote the original software. (2) Altered source
+    versions must be plainly marked as such, and must not be
+    misrepresented as being the original software. (3) This notice may
+    not be removed or altered from any source distribution.
+  - tslib helpers — Copyright Microsoft Corporation, Apache License 2.0
+    (header preserved in the bundle; full text licenses/Apache-2.0.txt).
+  - Stream code derived from pdf.js — Copyright Mozilla Foundation,
+    Apache License 2.0 (licenses/Apache-2.0.txt).
+
+----------------------------------------------------------------------
+Everything else — index.html, styles.css, src/, samples/, tests/, docs —
+is Copyright (c) 2026 Ascend Security, MIT licensed (see LICENSE).
+Exception: assets/logo.svg and the Ascend Security name are NOT covered
+by that licence; no trademark licence is given. Sample data is fictional (example.com
+addresses, a 555 phone number, a test card number).
+No fonts are bundled; the UI uses system sans/serif stacks.

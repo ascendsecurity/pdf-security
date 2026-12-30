@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 744">
+  <rect width="576" height="744" fill="#000"/>
+  <!-- outer shield -->
+  <path d="M288 18 L528 92 V360 C528 530 430 650 288 726 C146 650 48 530 48 360 V92 Z" fill="#2b333c"/>
+  <!-- inner shield -->
+  <path d="M288 48 L498 112 V356 C498 508 412 616 288 686 C164 616 78 508 78 356 V112 Z" fill="#232b33" stroke="#e8e6df" stroke-width="10"/>
+  <text x="288" y="178" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="62" letter-spacing="2" fill="#e8e6df">ASCEND</text>
+  <text x="288" y="248" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="62" letter-spacing="2" fill="#e8e6df">SECURITY</text>
+  <!-- A -->
+  <path fill-rule="evenodd" fill="#f2f0ea" d="M300 288 L452 594 L364 594 L300 452 L236 594 L148 594 Z M300 392 L336 472 L264 472 Z"/>
+  <polygon points="300,288 452,594 364,594 300,452" fill="#7d8894" opacity="0.55"/>
+  <!-- swoosh crossbar -->
+  <path d="M176 522 C268 474 360 442 450 414 C384 484 292 530 206 546 C190 542 174 536 176 522 Z" fill="#f2f0ea"/>
+  <path d="M206 546 C292 530 384 484 450 414 C400 496 308 554 230 562 Z" fill="#8a95a1"/>
+</svg>
