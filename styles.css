@@ -38,7 +38,7 @@ header .spacer{flex:1}
 .chip.good{color:var(--green);border-color:#4a6b4a;background:#263326}
 main{flex:1;display:flex;min-height:0;min-width:0}
 /* empty state */
-#empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 16px;text-align:center;background:radial-gradient(circle at 50% 38%,#36363c 0,#2b2b2f 58%,#232327 100%)}
+#empty{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 16px;text-align:center;background:radial-gradient(circle at 50% 38%,#36363c 0,#2b2b2f 58%,#232327 100%)}
 #empty h1{font-family:var(--sans);font-weight:750;letter-spacing:-.04em;font-size:clamp(32px,6vw,54px);line-height:1.04;margin:0;max-width:680px;text-wrap:balance}
 #drop{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer}
 #drop.over{opacity:.75}
@@ -54,7 +54,7 @@ main{flex:1;display:flex;min-height:0;min-width:0}
 #findings h2{font-family:var(--sans);font-weight:700;letter-spacing:-.02em;font-size:18px;margin:0;flex:1}
 #findclose{display:none}
 #scanline{color:var(--dim);font-size:12px;padding:2px 16px 10px;border-bottom:1px solid var(--line);line-height:1.5}
-#flist{overflow-y:auto;flex:1;padding:6px 0;-webkit-overflow-scrolling:touch}
+#flist{overflow-y:auto;touch-action:pan-y;flex:1;padding:6px 0;-webkit-overflow-scrolling:touch}
 .finding{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:flex-start;text-align:left;width:100%;background:transparent;box-shadow:none;border-radius:0}
 .finding:hover{background:var(--surface)}
 .finding.covered{opacity:.62}
@@ -75,11 +75,12 @@ main{flex:1;display:flex;min-height:0;min-width:0}
 .tgroup{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #searchwrap{display:flex;gap:6px;flex:1;min-width:210px;max-width:420px}
 #searchwrap input{flex:1;min-width:0}
-#stage{flex:1;overflow:auto;display:flex;justify-content:flex-start;align-items:flex-start;padding:18px 12px 36px;min-height:0;min-width:0;background:var(--stage);-webkit-overflow-scrolling:touch}
+#stage{flex:1;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;display:flex;justify-content:flex-start;align-items:flex-start;padding:18px 12px 36px;min-height:0;min-width:0;background:var(--stage);-webkit-overflow-scrolling:touch}
 #pagewrap{position:relative;flex:none;margin:0 auto;box-shadow:0 14px 38px rgba(0,0,0,.50),0 2px 8px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:3px;overflow:hidden;background:#fff;line-height:0}
 #pagecanvas{display:block}
 #overlay{position:absolute;inset:0;line-height:normal;touch-action:pan-x pan-y}
 #overlay.drawing{cursor:crosshair;touch-action:none}
+#overlay.scrolling{cursor:grab;touch-action:pan-x pan-y}
 #overlay.coverarm{cursor:crosshair;touch-action:pan-y}
 .hot{position:absolute;z-index:5;border:1px solid transparent;background:transparent;padding:0;min-height:0;border-radius:0;cursor:text}
 #pagenotice{display:none;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #8a6a2a;background:#3d3016;color:#f0d9a8;line-height:1.5}
@@ -236,7 +237,7 @@ body.details #findings{display:flex}
   .ribbontabs button{flex:1;padding:8px 4px;min-height:44px}
   #toolbar button{min-height:44px}
   .ribbonpanel .seg{grid-template-columns:repeat(3,1fr)}
-  .ribbonpanel[data-panel="protect"] .seg{grid-template-columns:repeat(2,1fr)}
+  .ribbonpanel[data-panel="protect"] .seg{grid-template-columns:repeat(3,1fr)}
   #rangewrap{flex:1 1 100%;max-width:none}
   #rangewrap input{font-size:16px;min-height:44px}
   select{min-height:44px;font-size:16px}
@@ -252,4 +253,10 @@ body.details #findings{display:flex}
   .ribbonpanel .tgroup button{flex:1 1 42%}
   .panelnote{display:block;flex:1 1 100%}
   #searchwrap{order:initial}
+}
+
+/* phone scroll fix: toolbar must never squeeze the PDF stage to a sliver */
+@media (max-width:820px){
+  #toolbar{max-height:36dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+  #stage{min-height:160px}
 }

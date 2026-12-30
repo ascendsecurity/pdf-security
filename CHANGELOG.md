@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1 — 2026-12-30
+
+### Fixed
+- Phone scrolling: the PDF could not be scrolled on touch devices because
+  Protect landed in Redact mode and the drawing overlay covers the whole
+  page with `touch-action:none`, so every swipe was a redact drag. Touch
+  devices now land in a new **Scroll** tool (swipe on the page scrolls to
+  view the whole PDF, both directions, bottom reachable); Redact/Erase
+  arm drawing only when tapped, and Home/Pages tabs switch to Scroll so
+  they never trap scrolling. Desktop still lands in Redact. The mobile
+  toolbar is also height-capped (scrollable) so it cannot squeeze the
+  PDF stage to a sliver on small phones.
+
 ## 0.4.0 — 2026-12-30
 
 - Familiar PDF-editor app shell: ribbon tabs Home / Edit / Pages / Protect
