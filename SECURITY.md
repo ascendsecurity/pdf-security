@@ -1,6 +1,6 @@
 # Security
 
-## How it works
+## Model
 
 - Everything runs locally in the browser. The tool makes no network calls,
   sets no cookies, and stores nothing. Your PDF never leaves the device.
@@ -23,13 +23,13 @@
   text, and metadata values are shown in Details so you can judge them.
   Don't screen-share Details on a sensitive file.
 
-## Known residuals
+## Known residuals (honest list)
 
 - **Old pdf.js (3.11.174).** This version is in the range affected by
   CVE-2024-4367 (arbitrary JavaScript execution via crafted font). The
   exploit path is mitigated here: eval is disabled in code and in the
   vendored bundles, the dynamic-code compilers are stubbed, and the CSP
-  has no `unsafe-eval`. Upgrading pdf.js:
+  has no `unsafe-eval`. Upgrading pdf.js is the top maintenance item:
   current pdf.js is ESM-only with a real worker (good — hostile files
   stop hanging the tab) but that breaks open-from-disk and needs WASM/
   cmap/font assets vendored for some page types, so it is a test
@@ -47,7 +47,7 @@
   North-American format, postal code Canadian.
   Scanned/image pages are never text-scanned (no OCR) — visible
   sensitive text inside a page image is not checked, and the verdict
-  says so. Eyeball every page.
+  says so. Eyeball every page. A passphrase after `password:` longer than 12 words may only be partly covered by redact-all, and a stop-word such as "the", "note", or "expires" mid-phrase can end the capture early, leaving the rest visible.
 - **Parsing runs on the main thread** with pdf.js worker code preloaded,
   so a hostile file can hang the tab. Budgets cap the known blow-ups
   (file 60 MB, 400 pages, decoded streams, canvas pixels, image size,
@@ -55,16 +55,21 @@
   scan/export have no cancel. A real worker arrives with the pdf.js
   upgrade.
 - **Output.** Both downloads are raster rebuilds: original text becomes
-  pixels, signatures and password protection are removed, metadata is
+  pixels, cryptographic signatures and password protection are removed
+  (a placed signature is only a picture, not a digital signature), metadata is
   blank with epoch dates. Edited/added text outside Latin-1 is dropped
   with a count shown. The download filename derives from your file's
   name.
 - **Host trust.** If someone else hosts this tool, their server can
   serve tampered JavaScript; the CSP cannot prevent that. Self-host or
   open from disk for sensitive files. Hosted deployments should send
-  the headers listed in the README.
+  `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, and
+  `X-Content-Type-Options: nosniff` (meta CSP cannot set these).
+- Rate limits, accounts, and servers do not exist here, so neither do
+  their attack surfaces.
+
 ## Reporting
 
-Found a PDF this tool calls safe that is not? That's the report that
-matters most. Contact: contact@ascendsecurity.co — include the file if you can
+Found a PDF this tool calls safe that is not? That is the bug we care most
+about. Contact: contact@ascendsecurity.co — include the file if you can
 share it safely, or a minimal reproduction.

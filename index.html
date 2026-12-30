@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- img-src allows only same-origin (logo) and local blob:/data: images the
+     user adds themselves (signature/image placement). No network images. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <title>PDF Security — check a PDF before you send it</title>
-<meta name="description" content="Free, open-source, local-only PDF checker. Nothing is uploaded.">
+<meta name="description" content="Free, open-source, local-only PDF checker and editor. Nothing is uploaded.">
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/pdf.worker.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
@@ -16,15 +18,87 @@
 <body>
 <div class="frame">
   <header>
-    <div class="brand"><small>Ascend Security</small>PDF Security</div>
+    <img class="logo" src="assets/logo.svg" alt="" width="26" height="34">
+    <div class="brand"><small>Ascend Security</small>PDF Security <span class="versiontag">0.4.0</span></div>
     <span class="filemeta" id="filemeta"></span>
     <button type="button" class="chip" id="verdict" hidden title="Details" aria-expanded="false"></button>
     <div class="spacer"></div>
+    <button id="undo" type="button" disabled title="Undo">↩ Undo</button>
+    <button id="redo" type="button" disabled title="Redo">↪ Redo</button>
     <button id="issuesbtn" type="button" aria-expanded="false">Details</button>
     <button id="openbtn" type="button">Open PDF</button>
-    <button id="exportbtn" type="button" hidden title="Download the edited PDF">Download</button>
+    <button id="exportbtn" type="button" hidden title="Download the edited PDF (rebuilt page images; original text is not selectable in the output)">Download</button>
     <button id="safebtn" type="button" class="primary" hidden>Make safe to send</button>
   </header>
+
+  <!-- ribbon: familiar editor tabs, Protect (security) emphasised -->
+  <div id="ribbon" hidden>
+    <div class="ribbontabs" role="tablist" aria-label="Tools">
+      <button type="button" role="tab" data-tab="home" aria-selected="false">Home</button>
+      <button type="button" role="tab" data-tab="edit" aria-selected="false">Edit</button>
+      <button type="button" role="tab" data-tab="pages" aria-selected="false">Pages</button>
+      <button type="button" role="tab" data-tab="protect" class="protecttab on" aria-selected="true">🛡 Protect</button>
+    </div>
+    <div id="toolbar">
+      <div class="ribbonpanel" data-panel="home" hidden>
+        <div class="tgroup">
+          <button type="button" id="homeopen">Open PDF</button>
+          <button type="button" id="homedownload">Download edited</button>
+          <button type="button" id="extracttext">Extract text (.txt)</button>
+          <label class="sellabel">Compress
+            <select id="quality" aria-label="Output quality / compression">
+              <option value="high" selected>High quality</option>
+              <option value="balanced">Balanced</option>
+              <option value="small">Small file (soft text)</option>
+            </select>
+          </label>
+          <button type="button" id="compressbtn" title="Download a rebuilt, smaller copy at the chosen quality. Original text is not selectable in rebuilt output.">Download compressed</button>
+        </div>
+        <p class="panelnote">Downloads are rebuilt page images — original text won't be selectable. Edited/added text stays selectable. Quality choice also applies to Download edited; rebuilt copies can be larger than a small original.</p>
+      </div>
+      <div class="ribbonpanel" data-panel="edit" hidden>
+        <div class="seg" role="group" aria-label="Tool">
+          <button type="button" data-mode="edit" title="Tap any text on the page to change it">✎ Edit text</button>
+          <button type="button" data-mode="add" title="Tap on the page to add text there">＋ Add text</button>
+          <button type="button" data-mode="highlight" title="Drag over an area to highlight it">🖍 Highlight</button>
+        </div>
+        <div class="tgroup">
+          <button type="button" id="addimage">Add image</button>
+          <button type="button" id="signbtn" title="Draw or type a signature, then tap the page to place it. Visual placement only — not a cryptographic digital signature.">Sign</button>
+        </div>
+        <p class="panelnote">Signature is a placed picture of your signature, not a cryptographic digital signature.</p>
+      </div>
+      <div class="ribbonpanel" data-panel="pages" hidden>
+        <div class="tgroup">
+          <button type="button" id="thumbbtn">Page previews</button>
+          <button type="button" id="rotatepage">Rotate page</button>
+          <button type="button" id="movepageup">Move page ↑</button>
+          <button type="button" id="movepagedown">Move page ↓</button>
+          <button type="button" id="deletepage">Delete page</button>
+          <button type="button" id="mergebtn">Merge another PDF…</button>
+        </div>
+        <div id="rangewrap">
+          <input type="text" id="pagerange" placeholder="Pages e.g. 1-3,5" aria-label="Page range to extract or split" autocomplete="off" maxlength="80">
+          <button type="button" id="extractpages" title="Download only these pages as a new PDF (split)">Extract / split</button>
+        </div>
+        <p class="panelnote">Page changes re-scan the document. Unsaved edits are baked in first (working copy becomes page images, undo cleared). Extract/split pages are NOT cleaned.</p>
+      </div>
+      <div class="ribbonpanel" data-panel="protect">
+        <div class="seg" role="group" aria-label="Protect tool">
+          <button type="button" data-mode="redact" class="on" title="Drag over an area to black it out and remove it">■ Redact</button>
+          <button type="button" data-mode="erase" title="Drag over an area to remove it, leaving blank space">✕ Erase</button>
+        </div>
+        <div id="searchwrap">
+          <input type="text" id="search" placeholder="Word or phrase to remove…" aria-label="Word or phrase to redact" autocomplete="off" maxlength="200">
+          <button type="button" id="searchbtn">Redact all</button>
+        </div>
+        <div class="tgroup">
+          <button type="button" id="removebars" title="Remove black bars covering text" disabled>No black bars</button>
+          <button type="button" id="protectsafe" class="primary">Make safe to send</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="banner" role="status"></div>
 
@@ -39,33 +113,9 @@
     </section>
 
     <section id="work">
-      <aside id="findings" aria-label="Scan findings">
-        <div class="fhead"><h2>Scan</h2><button type="button" id="findclose">Close ✕</button></div>
-        <div id="scanline">—</div>
-        <div id="flist"></div>
-        <div id="docinfo"></div>
-      </aside>
+      <nav id="thumbs" aria-label="Pages"></nav>
 
       <div id="viewer">
-        <div id="toolbar">
-          <div class="seg" role="group" aria-label="Tool">
-            <button type="button" data-mode="edit" class="on" title="Tap any text on the page to change it">✎ Edit</button>
-            <button type="button" data-mode="redact" title="Drag over an area to black it out and remove it">■ Redact</button>
-            <button type="button" data-mode="erase" title="Drag over an area to remove it, leaving blank space">✕ Erase</button>
-            <button type="button" data-mode="add" title="Tap on the page to add text there">＋ Add</button>
-          </div>
-          <div id="searchwrap">
-            <input type="text" id="search" placeholder="Word or phrase to remove…" aria-label="Word or phrase to redact" autocomplete="off" maxlength="200">
-            <button type="button" id="searchbtn">Redact all</button>
-          </div>
-          <div class="tgroup">
-            <button type="button" id="removebars" title="Remove black bars covering text" disabled>No black bars</button>
-            <button type="button" id="undo" disabled>Undo</button>
-            <button type="button" id="redo" disabled>Redo</button>
-            <button type="button" id="thumbbtn">Pages</button>
-          </div>
-        </div>
-        <div id="thumbs"></div>
         <div id="pagenotice" role="status">
           <div class="nt" id="pagenoticetext"></div>
           <button type="button" class="primary" id="noticecover">Cover &amp; retype</button>
@@ -90,8 +140,20 @@
           <button type="button" id="zoomin" aria-label="Zoom in">+</button>
         </div>
       </div>
+
+      <aside id="findings" aria-label="Scan findings">
+        <div class="fhead"><h2>Scan</h2><button type="button" id="findclose">Close ✕</button></div>
+        <div id="scanline">—</div>
+        <div id="flist"></div>
+        <div id="docinfo"></div>
+      </aside>
     </section>
   </main>
+  <footer id="statusbar" hidden>
+    <span id="statuslocal">🔒 Local only — nothing uploaded</span>
+    <span class="spacer"></span>
+    <span id="statusver">PDF Security 0.4.0</span>
+  </footer>
 </div>
 
 <div id="editor" role="dialog" aria-modal="true" aria-label="Edit text">
@@ -115,6 +177,21 @@
   </div>
 </div>
 
+<div id="signmodal" role="dialog" aria-modal="true" aria-labelledby="signtitle">
+  <div class="card">
+    <h3 id="signtitle">Sign</h3>
+    <p>Draw below, or type your name. Then tap the page to place it.
+       This places a picture of your signature — it is <b>not</b> a cryptographic digital signature.</p>
+    <canvas id="signpad" width="640" height="220" aria-label="Draw your signature"></canvas>
+    <input type="text" id="signtyped" placeholder="…or type your name" autocomplete="off" maxlength="60" aria-label="Type your name as a signature">
+    <div class="modalbtns">
+      <button type="button" class="primary" id="signuse">Use signature</button>
+      <button type="button" id="signclear">Clear</button>
+      <button type="button" id="signcancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modaltitle">
   <div class="card">
     <h3 id="modaltitle">Password needed</h3>
@@ -129,11 +206,14 @@
 </div>
 
 <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+<input type="file" id="mergefile" accept="application/pdf,.pdf" hidden>
+<input type="file" id="imagefile" accept="image/png,image/jpeg" hidden>
 <div id="toast" role="status"></div>
 <script src="src/version.js"></script>
 <script src="src/app-core.js"></script>
 <script src="src/app-scan.js"></script>
 <script src="src/app-edit.js"></script>
 <script src="src/app-export.js"></script>
+<script src="src/app-pages.js"></script>
 </body>
 </html>
