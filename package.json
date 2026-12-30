@@ -1,6 +1,6 @@
 {
   "name": "pdf-security",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Check a PDF before you send it. Local-only, open source.",
   "license": "MIT",
