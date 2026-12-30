@@ -23,7 +23,7 @@ if(window.pdfjsLib){
   }
 }
 const S={
-  bytes:null,fileName:'',doc:null,numPages:0,page:1,zoom:1,fitScale:1,mode:'edit',
+  bytes:null,fileName:'',doc:null,numPages:0,page:1,zoom:1,fitScale:1,mode:'redact',
   pages:[],            // {w,h,view,rotation,items:[],annots:[],bars:[],images:n}
   findings:[],baseFindings:[],xmp:false,raw:{},scanGaps:[],scanIncomplete:false,task:null,
   redactions:[],       // {page,x,y,w,h,kind:'black'|'erase'}
@@ -32,6 +32,7 @@ const S={
   removedBars:[],      // {page,x,y,w,h,under:[items],annot:bool}
   annotBarsRemoved:false,
   undoStack:[],redoStack:[],highlight:null,coverArm:false,
+  highlights:[],stamps:[],pendingStamp:null,quality:'high',
   safeVerdict:null,busy:false
 };
 let viewport=null,renderTask=null,editorCtx=null,pendingBytes=null;
@@ -85,8 +86,8 @@ function medianColor(px){ /* px: [[r,g,b] 0..255] -> [r,g,b] 0..1 */
 }
 
 /* ---------- undo ---------- */
-function snapshot(){return JSON.stringify({r:S.redactions,e:S.edits,a:S.added,b:S.removedBars,abr:S.annotBarsRemoved});}
-function restore(s){const o=JSON.parse(s);S.redactions=o.r;S.edits=o.e;S.added=o.a;S.removedBars=o.b;S.annotBarsRemoved=o.abr;afterChange();}
+function snapshot(){return JSON.stringify({r:S.redactions,e:S.edits,a:S.added,b:S.removedBars,abr:S.annotBarsRemoved,h:S.highlights,st:S.stamps});}
+function restore(s){const o=JSON.parse(s);S.redactions=o.r;S.edits=o.e;S.added=o.a;S.removedBars=o.b;S.annotBarsRemoved=o.abr;S.highlights=o.h||[];S.stamps=o.st||[];afterChange();}
 function pushUndo(){S.undoStack.push(snapshot());if(S.undoStack.length>80)S.undoStack.shift();S.redoStack=[];syncUndo();}
 function syncUndo(){$('undo').disabled=!S.undoStack.length;$('redo').disabled=!S.redoStack.length;}
 $('undo').onclick=()=>{if(!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndo();};
@@ -126,6 +127,12 @@ function flashNotice(){
 function setMode(mode){
   const btn=document.querySelector('[data-mode="'+mode+'"]');
   if(btn)btn.click();
+  else{ /* placement modes (sign/image) have no ribbon button */
+    S.mode=mode;S.coverArm=false;
+    document.querySelectorAll('[data-mode]').forEach(o=>{
+      o.classList.remove('on');o.setAttribute('aria-pressed','false');});
+    renderOverlay();
+  }
 }
 $('noticecover').onclick=()=>{
   setMode('edit');S.coverArm=true;renderOverlay();
@@ -187,12 +194,16 @@ async function loadBytes(bytes,name,password){
     if(S.task){try{S.task.destroy();}catch(e){}} /* free the previous document */
     S.task=task;S.scanGaps=[];S.scanIncomplete=false;
     S.bytes=bytes;S.fileName=name;S.doc=doc;S.numPages=doc.numPages;S.page=1;
-    S.redactions=[];S.edits=[];S.added=[];S.removedBars=[];S.annotBarsRemoved=false;S.coverArm=false;
+    S.redactions=[];S.edits=[];S.added=[];S.removedBars=[];S.annotBarsRemoved=false;S.coverArm=false;S.highlights=[];S.stamps=[];S.pendingStamp=null;
     S.findings=[];S.baseFindings=[];
     S.undoStack=[];S.redoStack=[];S.safeVerdict=null;syncUndo();
     $('banner').className='';
     $('empty').style.display='none';$('work').classList.add('show');document.body.classList.add('loaded');
-    $('safebtn').hidden=false;$('exportbtn').hidden=false;$('verdict').hidden=false;
+    S.quality='high';const qsel=$('quality');if(qsel)qsel.value='high';
+    /* thumbnail rail first, so page fit accounts for its width */
+    thumbsBuilt=false;$('thumbs').textContent='';
+    if(window.innerWidth>820)$('thumbs').classList.add('show');else $('thumbs').classList.remove('show');
+    $('safebtn').hidden=false;$('exportbtn').hidden=false;$('verdict').hidden=false;$('ribbon').hidden=false;$('statusbar').hidden=false;
     $('filemeta').textContent=name+' · '+fmtBytes(bytes.length);
     $('pagecount').textContent='/ '+doc.numPages;
     setStatus('Scanning…');
@@ -202,11 +213,12 @@ async function loadBytes(bytes,name,password){
       refreshFindings();renderFindings();}
     await showPage(1,true);
     setStatus('');
-    thumbsBuilt=false;$('thumbs').classList.remove('show');$('thumbs').textContent='';
+    if(window.innerWidth>820)buildThumbs().then(()=>{thumbsBuilt=true;}).catch(()=>{});
     syncBarsBtn();
     document.body.classList.remove('details');
     if(scanFailed)banner('Scan did not finish — results are unknown, not clean.','warn');
     updateVerdict();
+    return !scanFailed;
   }catch(err){
     if(err&&err.name==='PasswordException'){
       pendingBytes={bytes,name};
@@ -220,6 +232,7 @@ async function loadBytes(bytes,name,password){
       banner('Could not open this PDF. It may be damaged or not a real PDF.','bad');
     }
     setStatus('');
+    return false;
   }finally{S.busy=false;$('openbtn').disabled=false;$('dropopen').disabled=false;}
 }
 $('modalcancel').onclick=()=>{$('modal').classList.remove('show');$('modalinput').value='';pendingBytes=null;setStatus('');banner('Open cancelled.','warn');};

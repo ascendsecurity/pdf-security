@@ -109,7 +109,7 @@ function samplePointBg(x,baseline,size){
 function renderOverlay(){
   const ov=$('overlay');if(!viewport||!S.doc)return;
   ov.querySelectorAll(':scope > *:not(#dragrect)').forEach(e=>e.remove());
-  ov.className=(S.mode==='redact'||S.mode==='erase')?'drawing':(S.coverArm?'coverarm':'');
+  ov.className=(S.mode==='redact'||S.mode==='erase'||S.mode==='highlight')?'drawing':(S.coverArm?'coverarm':'');
   updatePageNotice();
   const pg=S.pages[S.page-1];if(!pg)return;
   const scale=S.fitScale*S.zoom;
@@ -170,6 +170,24 @@ function renderOverlay(){
       ov.appendChild(d);
     });
   });
+  /* highlights (baked into export pixels, under any redaction) */
+  S.highlights.filter(r=>r.page===S.page).forEach(r=>{
+    const d=document.createElement('div');d.className='box highlight';place(d,r);
+    const x=document.createElement('button');x.type='button';x.className='x';x.title='Remove this highlight';
+    const sp=document.createElement('span');sp.textContent='×';x.appendChild(sp);
+    x.onclick=ev=>{ev.stopPropagation();pushUndo();S.highlights=S.highlights.filter(o=>o!==r);afterChange();};
+    d.appendChild(x);ov.appendChild(d);
+  });
+  /* placed signatures / images */
+  S.stamps.filter(r=>r.page===S.page).forEach(r=>{
+    const d=document.createElement('div');d.className='box stamp';place(d,r);
+    const im=document.createElement('img');im.src=r.png;im.alt=r.kind==='signature'?'Placed signature':'Placed image';
+    d.appendChild(im);
+    const x=document.createElement('button');x.type='button';x.className='x';x.title='Remove this '+(r.kind==='signature'?'signature':'image');
+    const sp=document.createElement('span');sp.textContent='×';x.appendChild(sp);
+    x.onclick=ev=>{ev.stopPropagation();pushUndo();S.stamps=S.stamps.filter(o=>o!==r);afterChange();};
+    d.appendChild(x);ov.appendChild(d);
+  });
   /* redactions / erasures */
   S.redactions.filter(r=>r.page===S.page).forEach(r=>{
     const d=document.createElement('div');d.className='box '+(r.kind==='erase'?'erase':'black');place(d,r);
@@ -217,13 +235,17 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')showPage(S.page-1);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?$('redo').click():$('undo').click();}
 });
+let thumbsToken=0;
 async function buildThumbs(){
+  const token=++thumbsToken,doc=S.doc;
   const t=$('thumbs');t.textContent='';
   const n=Math.min(S.numPages,60);
   for(let p=1;p<=n;p++){
+    if(token!==thumbsToken||S.doc!==doc)return; /* newer document took over */
     const b=document.createElement('button');b.type='button';b.title='Page '+p;
     b.setAttribute('aria-label','Go to page '+p);
-    const c=document.createElement('canvas');b.appendChild(c);t.appendChild(b);
+    const c=document.createElement('canvas');b.appendChild(c);
+    const pn=document.createElement('span');pn.className='pnum';pn.textContent=p;b.appendChild(pn);t.appendChild(b);
     b.onclick=()=>showPage(p);
     try{
       const page=await S.doc.getPage(p);const b1=page.getViewport({scale:1});
@@ -239,6 +261,8 @@ $('thumbbtn').onclick=async()=>{
   if(showing&&!thumbsBuilt){thumbsBuilt=true;
     toast(S.numPages>60?'Loading previews — first 60 pages':'Loading page previews…');
     await buildThumbs();}
+  if(showing)document.querySelectorAll('#thumbs button').forEach((b,i)=>b.classList.toggle('on',i===S.page-1));
+  showPage(S.page,true); /* refit for rail width change */
 };
 
 /* ---------- tools ---------- */
@@ -249,11 +273,11 @@ document.querySelectorAll('[data-mode]').forEach(b=>{
   document.querySelectorAll('[data-mode]').forEach(o=>{
     o.classList.toggle('on',o===b);
     o.setAttribute('aria-pressed',o===b?'true':'false');});
-  $('searchbtn').textContent=S.mode==='erase'?'Erase all':'Redact all';
+  if(S.mode==='erase'||S.mode==='redact')$('searchbtn').textContent=S.mode==='erase'?'Erase all':'Redact all';
   renderOverlay();
   toast(S.mode==='edit'&&pageNoText()
     ?'No editable text on this page — drag over a word to cover & retype it'
-    :{edit:'Click any text to edit it',redact:'Drag over an area to redact it',erase:'Drag over an area to erase it',add:'Click on the page to add text'}[S.mode]);
+    :{edit:'Click any text to edit it',redact:'Drag over an area to redact it',erase:'Drag over an area to erase it',add:'Click on the page to add text',highlight:'Drag over an area to highlight it',sign:'Tap the page to place your signature',image:'Tap the page to place the image'}[S.mode]);
   };
 });
 /* The editable text run nearest a screen point (distance to its box,
@@ -316,8 +340,20 @@ $('overlay').addEventListener('pointerdown',e=>{
     if(e.target.closest('.added,.editcover'))return; /* tap existing text to edit it */
     openEditor({type:'add',x:pt.x,baseline:pt.y},'',e.clientX,e.clientY);return;
   }
-  /* redact/erase: drags may start over edited/added text too */
-  if(S.mode==='redact'||S.mode==='erase'){
+  if(S.mode==='sign'||S.mode==='image'){
+    if(!S.pendingStamp){toast(S.mode==='sign'?'Draw or type a signature first (Sign button)':'Pick an image first (Add image)');return;}
+    const p=overlayPoint(e),st=S.pendingStamp;
+    const w=st.kind==='signature'?190:Math.min(240,st.w||240),h=w*(st.h/st.w||0.35);
+    pushUndo();
+    const pg=S.pages[S.page-1]||{w:612,h:792};
+    S.stamps.push({page:S.page,kind:st.kind,png:st.png,
+      x:clamp(p.x,0,Math.max(0,pg.w-w)),y:clamp(p.y-h,0,Math.max(0,pg.h-h)),w,h});
+    S.pendingStamp=null;afterChange();
+    toast(st.kind==='signature'?'Signature placed — visual only, not a cryptographic digital signature':'Image placed');
+    setMode('edit');return;
+  }
+  /* redact/erase/highlight: drags may start over edited/added text too */
+  if(S.mode==='redact'||S.mode==='erase'||S.mode==='highlight'){
     dragStart=pt;$('overlay').setPointerCapture(e.pointerId);
     const d=$('dragrect');d.style.display='block';
     d.style.left=pt.vx+'px';d.style.top=pt.vy+'px';d.style.width='0';d.style.height='0';
@@ -365,7 +401,8 @@ $('overlay').addEventListener('pointerup',e=>{
   const box={page:S.page,x:Math.min(pt.x,dragStart.x),y:Math.min(pt.y,dragStart.y),
              w:Math.abs(pt.x-dragStart.x),h:Math.abs(pt.y-dragStart.y)};
   dragStart=null;
-  if(box.w<4||box.h<4){toast('Drag across the area you want to '+(S.mode==='erase'?'erase':'redact'));return;}
+  if(box.w<4||box.h<4){toast('Drag across the area you want to '+(S.mode==='erase'?'erase':S.mode==='highlight'?'highlight':'redact'));return;}
+  if(S.mode==='highlight'){pushUndo();S.highlights.push(box);afterChange();toast('Highlighted');return;}
   redactBox(box,S.mode==='erase'?'erase':'black');
 });
 $('overlay').addEventListener('pointercancel',()=>{dragStart=null;editStart=null;activePointer=null;$('dragrect').style.display='none';});

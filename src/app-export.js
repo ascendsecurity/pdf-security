@@ -168,11 +168,12 @@ function sampleBg(ctx,canvas,box,vp){
     return medianColor(px)||[1,1,1];
   }catch(e){return[1,1,1];}
 }
-async function buildOutput(onProgress){
+async function buildOutput(onProgress,qualityOverride){
   /* snapshot: keyboard paths can still mutate state during the build;
      output must match the state the gating decision was made on */
   const snap={redactions:S.redactions.slice(),edits:S.edits.slice(),
-              added:S.added.slice(),removedBars:S.removedBars.slice()};
+              added:S.added.slice(),removedBars:S.removedBars.slice(),
+              highlights:S.highlights.slice(),stamps:S.stamps.slice()};
   const {PDFDocument,StandardFonts,rgb,degrees}=PDFLib;
   const out=await PDFDocument.create();
   const fonts={
@@ -189,7 +190,8 @@ async function buildOutput(onProgress){
     const b=bold||n.includes('bold'),it=italic||n.includes('italic')||n.includes('oblique');
     return fam[(b?1:0)+(it?2:0)];};
   let stripped=0;
-  const baseScale=S.numPages>60?1.8:(S.numPages>25?2.2:3);
+  const q={high:{s:1,j:0.92},balanced:{s:0.65,j:0.8},small:{s:0.42,j:0.62}}[qualityOverride||S.quality||'high'];
+  const baseScale=(S.numPages>60?1.8:(S.numPages>25?2.2:3))*q.s;
   for(let p=1;p<=S.numPages;p++){
     if(onProgress)onProgress(p,S.numPages);
     const page=await S.doc.getPage(p);
@@ -221,9 +223,12 @@ async function buildOutput(onProgress){
       if(!e.bg)e.bg=sampleBg(ctx,canvas,e,vp);
       rect(pad(e),e.bg);
     });
+    /* highlights baked in, under redactions */
+    snap.highlights.filter(r=>r.page===p).forEach(r=>{const cb=canvasBox(vp,r);
+      ctx.fillStyle='rgba(250,204,21,0.45)';ctx.fillRect(cb.x,cb.y,cb.w,cb.h);});
     /* redactions / erasures baked in */
     snap.redactions.filter(r=>r.page===p).forEach(r=>rect(r,r.kind==='erase'?sampleBg(ctx,canvas,r,vp):'#000000'));
-    const jpg=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.92));
+    const jpg=await new Promise(res=>canvas.toBlob(res,'image/jpeg',q.j));
     if(!jpg)throw new Error('page render failed');
     const img=await out.embedJpg(await jpg.arrayBuffer());
     const newPage=out.addPage([pg.w,pg.h]);
@@ -259,6 +264,23 @@ async function buildOutput(onProgress){
              (e.oy===undefined?e.baseline:e.oy+(e.dy||0)*along),
              e.size,e.font,e.color||ensureVisible(null,e.bg||[1,1,1]),e.bold,e.italic,e.dx||1,e.dy||0);
       }));
+    /* placed signatures / images: real embedded PNGs in the output.
+       A redaction over one is baked into the page image beneath, so
+       skip any stamp a redaction/erasure mostly covers. */
+    for(const st of snap.stamps.filter(r=>r.page===p)){
+      if(snap.redactions.some(r=>r.page===p&&overlap(r,st)>0))continue; /* any touch: stamp stays out, matching preview */
+      try{
+        const b64=st.png.split(',')[1];const bin=atob(b64);
+        const bytes=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        const im=st.png.startsWith('data:image/jpeg')
+          ?await out.embedJpg(bytes):await out.embedPng(bytes);
+        const a=vp1.convertToViewportPoint(st.x,st.y);
+        const b=vp1.convertToViewportPoint(st.x+st.w,st.y+st.h);
+        newPage.drawImage(im,{x:Math.min(a[0],b[0]),y:pg.h-Math.max(a[1],b[1]),
+          width:Math.abs(b[0]-a[0]),height:Math.abs(b[1]-a[1])});
+      }catch(e){stripped++;}
+    }
     snap.added.filter(a=>a.page===p).forEach(a=>
       uncoveredSegments(addedRun(a),snap.redactions).forEach(seg=>
         draw(seg.text,seg.x,a.baseline,a.size,a.font,a.color||[0,0,0],a.bold,a.italic,1,0)));
@@ -368,7 +390,7 @@ async function makeSafe(force){
   S.busy=true;setBusyUI(true);
   $('safebtn').textContent='Building safe copy…';
   try{
-    const{bytes,stripped}=await buildOutput((p,n)=>{$('safebtn').textContent='Building page '+p+' of '+n+'…';});
+    const{bytes,stripped}=await buildOutput((p,n)=>{$('safebtn').textContent='Building page '+p+' of '+n+'…';},'high'); /* safe copy always high quality */
     $('safebtn').textContent='Re-scanning output…';
     const check=await rescan(bytes);
     const forcedRisk=force&&(sens.length||revealed);
