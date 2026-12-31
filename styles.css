@@ -260,3 +260,84 @@ body.details #findings{display:flex}
   #toolbar{max-height:36dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
   #stage{min-height:160px}
 }
+
+/* ---- 0.4.2 phone usability: PDF gets the screen, chrome is one slim row each ---- */
+@media (max-width:820px), (max-height:520px){
+  .frame{margin:0;border:none;border-radius:0;height:100dvh}
+  /* single slim header: logo, verdict (=Details), undo/redo/download icons, Make safe */
+  header{flex-wrap:nowrap;gap:6px;padding:6px 8px;overflow:hidden}
+  .logo{display:block;width:20px;height:26px}
+  header .brand,.filemeta,#openbtn,#issuesbtn{display:none!important}
+  #verdict{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;min-height:40px;padding:6px 10px;font-size:12.5px}
+  header .spacer{flex:1;min-width:0}
+  #undo,#redo,#exportbtn{flex:none;width:42px;min-width:42px;min-height:42px;padding:6px 0;font-size:0}
+  #undo::before{content:"↩";font-size:17px}
+  #redo::before{content:"↪";font-size:17px}
+  #exportbtn::before{content:"⬇";font-size:16px}
+  #safebtn{flex:none;min-height:42px;padding:7px 14px;font-size:0}
+  #safebtn::after{content:"🛡 Make safe";font-size:13.5px;font-weight:700}
+  /* ribbon tabs: one compact row */
+  .ribbontabs{flex-wrap:nowrap;padding:4px 6px 0;gap:2px}
+  .ribbontabs button{flex:1;min-height:40px;padding:6px 2px;font-size:13.5px}
+  /* tool row: ONE horizontally scrollable row, never a wrapping stack */
+  #toolbar{max-height:none;overflow:visible;padding:6px 8px}
+  .ribbonpanel{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .ribbonpanel::-webkit-scrollbar{display:none}
+  .ribbonpanel>*{flex:none}
+  .ribbonpanel .seg{display:flex;flex:none}
+  .seg button{min-height:42px;padding:7px 12px}
+  .ribbonpanel .tgroup{flex-wrap:nowrap}
+  .ribbonpanel .tgroup button{flex:none;min-height:42px;padding:7px 12px}
+  #searchwrap{flex:none;width:248px;max-width:none}
+  #searchwrap input{min-height:42px}
+  #searchbtn{min-height:42px}
+  #rangewrap{flex:none;width:272px;max-width:none}
+  #rangewrap input{min-height:42px}
+  select{min-height:42px}
+  .sellabel{flex:none}
+  .panelnote{flex:none;width:230px;white-space:normal;font-size:11px;line-height:1.35;align-self:center}
+  /* stage owns the screen; pager floats over its bottom edge */
+  #viewer{position:relative}
+  #stage{min-height:0;padding:8px 6px 76px}
+  #pager{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:20;flex-wrap:nowrap;gap:3px;padding:4px 6px;border:1px solid var(--line2);border-radius:999px;background:rgba(43,43,47,.96);box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 12px)}
+  #pager button{min-height:40px;min-width:0;padding:6px 9px;font-size:12.5px}
+  #pager input{width:44px;min-height:40px;padding:6px 2px}
+  #statusbar{padding:3px 10px;font-size:11px}
+  #thumbs{display:none}
+  #thumbs.show{display:flex;position:fixed;left:5px;right:5px;bottom:calc(5px + env(safe-area-inset-bottom,0px));top:auto;width:auto;max-height:52dvh;flex-direction:row;flex-wrap:wrap;z-index:50;border:1px solid var(--line2);box-shadow:0 -14px 44px rgba(0,0,0,.34);justify-content:center}
+  #findings{position:fixed;left:5px;right:5px;bottom:calc(5px + env(safe-area-inset-bottom,0px));top:auto;max-height:66dvh;width:auto;z-index:50;border:1px solid var(--line2);display:none;box-shadow:0 -14px 44px rgba(0,0,0,.34)}
+  body.details #findings{display:flex}
+  #findclose{display:inline-block;min-height:42px}
+  /* empty state compact */
+  #empty{gap:12px;padding:16px 14px}
+  #empty h1{font-size:clamp(27px,8vw,36px)}
+  #drop{padding:10px}
+  #banner{padding:7px 10px;font-size:13px}
+  #pagenotice{padding:7px 9px;gap:6px}
+  #pagenotice button{min-height:40px}
+}
+@media (max-height:520px){
+  header{padding:4px 8px}
+  #undo,#redo,#exportbtn,#safebtn,#verdict{min-height:38px}
+  .ribbontabs button{min-height:36px}
+  .seg button,.ribbonpanel .tgroup button,#searchwrap input,#searchbtn,#rangewrap input,select{min-height:38px}
+  #statusbar{display:none!important}
+  #empty h1{font-size:26px}
+}
+@media (max-width:820px), (max-height:520px){
+  .panelnote{width:min(330px,82vw);max-height:46px;overflow-y:auto;touch-action:pan-y}
+}
+@media (max-width:820px), (max-height:520px){
+  .ribbonpanel>*{order:initial}
+  #undo,#redo,#exportbtn{width:38px;min-width:38px}
+}
+@media (max-width:430px){ .logo{display:none} #verdict{flex:none} }
+/* supervisor fix: verdict chip must shrink/ellipsize, never clip Make safe */
+@media (max-width:820px), (max-height:520px){
+  #verdict{flex:0 1 auto;min-width:0;max-width:42vw}
+  #pagecount{white-space:nowrap}
+  body.busy #safebtn{font-size:12px}
+  body.busy #safebtn::after{content:none}
+  body.busy #exportbtn{font-size:12px;width:auto;padding:6px 10px}
+  body.busy #exportbtn::before{content:none}
+}

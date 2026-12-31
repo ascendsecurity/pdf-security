@@ -1,2 +1,2 @@
+* text=auto
 *.pdf binary
-vendor/*.min.js linguist-vendored -diff

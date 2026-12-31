@@ -19,15 +19,15 @@
 <div class="frame">
   <header>
     <img class="logo" src="assets/logo.svg" alt="" width="26" height="34">
-    <div class="brand"><small>Ascend Security</small>PDF Security <span class="versiontag">0.4.1</span></div>
+    <div class="brand"><small>Ascend Security</small>PDF Security <span class="versiontag">0.4.2</span></div>
     <span class="filemeta" id="filemeta"></span>
-    <button type="button" class="chip" id="verdict" hidden title="Details" aria-expanded="false"></button>
+    <button type="button" class="chip" id="verdict" hidden title="Details" aria-label="Scan details" aria-expanded="false"></button>
     <div class="spacer"></div>
-    <button id="undo" type="button" disabled title="Undo">↩ Undo</button>
-    <button id="redo" type="button" disabled title="Redo">↪ Redo</button>
+    <button id="undo" type="button" disabled title="Undo" aria-label="Undo">↩ Undo</button>
+    <button id="redo" type="button" disabled title="Redo" aria-label="Redo">↪ Redo</button>
     <button id="issuesbtn" type="button" aria-expanded="false">Details</button>
     <button id="openbtn" type="button">Open PDF</button>
-    <button id="exportbtn" type="button" hidden title="Download the edited PDF (rebuilt page images; original text is not selectable in the output)">Download</button>
+    <button id="exportbtn" type="button" hidden aria-label="Download edited PDF" title="Download the edited PDF (rebuilt page images; original text is not selectable in the output)">Download</button>
     <button id="safebtn" type="button" class="primary" hidden>Make safe to send</button>
   </header>
 
@@ -153,7 +153,7 @@
   <footer id="statusbar" hidden>
     <span id="statuslocal">🔒 Local only — nothing uploaded</span>
     <span class="spacer"></span>
-    <span id="statusver">PDF Security 0.4.1</span>
+    <span id="statusver">PDF Security 0.4.2</span>
   </footer>
 </div>
 

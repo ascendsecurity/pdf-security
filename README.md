@@ -4,10 +4,10 @@
 
 Check a PDF before you send it. Free, open source, runs entirely on your device.
 
-**Version 0.4.1 (2026-12-30)** — published on
+**Version 0.4.2 (2026-12-30)** — published on
 Ascend Security: use it in your browser at
 <https://ascendsecurity.co/pdf-tool>, or download the source zip
-(`ascend-pdf-security-0.4.1.zip`) from that page or from
+(`ascend-pdf-security-0.4.2.zip`) from that page or from
 <https://github.com/ascendsecurity/pdf-security>. The live tool runs
 this exact version. Our code is MIT-licensed (see `LICENSE`); bundled
 libraries keep their own licences (see `NOTICE`).

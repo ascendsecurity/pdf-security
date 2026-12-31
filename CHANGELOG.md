@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.2 — 2026-12-30
+
+### Fixed
+- Phone layout: menu and tool items took up most of the screen (PDF stage
+  was 25-43% of viewport height on phones, 14% in short landscape). Mobile
+  chrome is now one slim row each: single header row (verdict/Details chip,
+  undo/redo/download icons, Make safe), one compact tab row, and a single
+  horizontally scrollable tool row instead of wrapping stacks. The pager
+  floats over the bottom of the page, the thumbnail rail is hidden on
+  phones (Page previews still opens it as an overlay), and the status bar
+  is slim (hidden in short landscape). The PDF stage is now 70-79% of
+  viewport height on phones and ~62% in short landscape, every tab.
+  Desktop layout unchanged.
+
 ## 0.4.1 — 2026-12-30
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "pdf-security",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Check a PDF before you send it. Local-only, open source.",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "test:firefox": "BROWSER=firefox node tests/run.mjs",
     "test:gestures:firefox": "BROWSER=firefox node tests/gestures.mjs",
     "test:v04": "node tests/v04.mjs",
-    "test:scroll": "node tests/scroll.mjs"
+    "test:scroll": "node tests/scroll.mjs",
+    "test:mobile": "node tests/mobile.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.1"
