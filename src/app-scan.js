@@ -7,7 +7,7 @@
    stopping at punctuation, the next label, or ordinary sentence words
    ("password: hunter2 The meeting…" keeps "The meeting"). Masked
    values (********, [redacted]) and advice are not flagged. */
-const CREDENTIAL_RE=/\b(?:password|passwd|pwd|passcode|pin|api[\s_-]?key|private[\s_-]?key|secret|token)\s*[:=]\s*["']?(?!(?:must|should|never|required|expires?|reset|change|changed|updated|at\s+least|minimum|do\s+not|is|was|none|hidden|redacted|n\/a)\b|\[redacted\]|[*•·xX]{3,})[^\s,;.]+(?:\.[^\s,;.]+)*(?: (?!\S+[:=])(?!(?:the|this|that|please|note|expires?|valid|until|before|after)\b)[^\s,;.]+(?:\.[^\s,;.]+)*){0,11}/gi;
+const CREDENTIAL_RE=/\b(?:password|passwd|pwd|passcode|pin|api[\s_-]?key|private[\s_-]?key|secret|token)\s*[:=]\s*["']?(?!(?:must|should|never|required|expires?|reset|change|changed|updated|at\s+least|minimum|do\s+not|is|was|none|hidden|redacted|n\/a)\b|\[redacted\]|[*•·xX]{3,})[^\s,;.]+(?:\.[^\s,;.]+)*(?: (?!\S+[:=])(?!(?:password|passwd|pwd|passcode|pin|secret|token)\s*[:=])(?!(?:api|private)[\s_-]?key\s*[:=])(?!(?:the|this|that|please|note|expires?|valid|until|before|after)\b)[^\s,;.]+(?:\.[^\s,;.]+)*){0,11}/gi;
 function luhnOk(str){const d=str.replace(/\D/g,'');if(d.length<9)return false;let t=0;
   for(let i=0;i<d.length;i++){let x=+d[d.length-1-i];if(i%2===1){x*=2;if(x>9)x-=9;}t+=x;}
   return t%10===0;}
