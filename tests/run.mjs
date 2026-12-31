@@ -495,7 +495,7 @@ check('mobile no horizontal overflow', overflow);
 check('mobile Make safe visible', await mob.locator('#safebtn').isVisible());
 a = await audit(mob); console.log('AUDIT mobile-sample-default', JSON.stringify(a));
 check('mobile post-scan: toolbar visible, findings sheet closed', await mob.locator('#toolbar').isVisible() && !(await mob.locator('#findings').isVisible()) && !(await mob.locator('#toast').isVisible()), a.words + ' words/' + a.elements + ' elements');
-await mob.click('#issuesbtn');
+await mob.click('#verdict');
 check('mobile Details opens sheet on tap', await mob.locator('#findings').isVisible());
 
 await browser.close(); server.close();

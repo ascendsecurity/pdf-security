@@ -185,7 +185,7 @@ check('mobile redact drag adds black box', await boxCount(mob,'.box.black')>=1,
   'black='+await boxCount(mob,'.box.black'));
 
 // mobile Details sheet only on tap
-await mob.click('#issuesbtn'); await mob.waitForTimeout(400);
+await mob.click('#verdict'); await mob.waitForTimeout(400);
 check('mobile Details opens sheet on tap', await mob.locator('#findings').isVisible());
 await mob.click('#findclose'); await mob.waitForTimeout(300);
 check('mobile Close hides sheet, toolbar stays',

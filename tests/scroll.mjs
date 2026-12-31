@@ -57,6 +57,9 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
   await page.goto(base,{waitUntil:'load'});
   await page.setInputFiles('#file', path.join(root,'samples/sample-invoice.pdf'));
   await page.waitForTimeout(2500);
+  /* 0.4.2: whole page can fit the taller stage at fit-width, so zoom in
+     to get a page taller than the stage — that is the scroll case. */
+  await page.click('#zoomin'); await page.click('#zoomin'); await page.waitForTimeout(800);
   let info = await stageInfo(page);
   check(`${tag} phone lands in Scroll mode, page taller than stage`,
     info.mode==='scroll' && info.max>40, JSON.stringify(info));
@@ -65,13 +68,13 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
     const pw=document.querySelector('#pagewrap').getBoundingClientRect();
     return {x:pw.x+pw.width/2, top:r.top, bottom:r.bottom};});
   let box = await stageBox();
-  await swipe(ctx,page,box.x,box.bottom-15,box.top+15);
+  await swipe(ctx,page,box.x,box.bottom-80,box.top+15);
   info = await stageInfo(page);
   check(`${tag} swipe up on PDF scrolls down the page`, info.top>40, 'scrollTop='+info.top);
   /* keep swiping until bottom of page is reachable/visible */
   for(let i=0;i<4 && !info.pageBottomVisible;i++){
     box = await stageBox();
-    await swipe(ctx,page,box.x,box.bottom-15,box.top+15);
+    await swipe(ctx,page,box.x,box.bottom-80,box.top+15);
     info = await stageInfo(page);
   }
   check(`${tag} bottom of PDF page reachable by swipe`, info.pageBottomVisible,
@@ -79,7 +82,7 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
   check(`${tag} pager reachable below stage`,
     await page.locator('#pager').isVisible() && await page.locator('#next').isVisible());
   box = await stageBox();
-  await swipe(ctx,page,box.x,box.top+15,box.bottom-15);
+  await swipe(ctx,page,box.x,box.top+15,box.bottom-80);
   const after = await stageInfo(page);
   check(`${tag} swipe down on PDF scrolls back up`, after.top<info.top,
     `${info.top} -> ${after.top}`);
@@ -88,7 +91,7 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
     await page.evaluate(()=>{document.querySelector('#stage').scrollTop=0;});
     await page.click(`[data-tab="${tab}"]`); await page.waitForTimeout(300);
     box = await stageBox();
-    await swipe(ctx,page,box.x,box.bottom-15,box.top+15);
+    await swipe(ctx,page,box.x,box.bottom-80,box.top+15);
     info = await stageInfo(page);
     check(`${tag} ${tab} tab swipe on PDF scrolls`, info.top>30,
       `mode=${info.mode} scrollTop=${info.top}`);
@@ -109,7 +112,7 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
   /* back to Scroll: swipe works again */
   await page.click('[data-mode="scroll"]'); await page.waitForTimeout(300);
   box = await stageBox();
-  await swipe(ctx,page,box.x,box.bottom-15,box.top+15);
+  await swipe(ctx,page,box.x,box.bottom-80,box.top+15);
   info = await stageInfo(page);
   check(`${tag} Scroll tool swipe scrolls again`, info.top>30,'scrollTop='+info.top);
   /* Erase -> Scroll: search label must match what search actually does */
@@ -121,6 +124,9 @@ for(const vp of [{width:390,height:844},{width:360,height:640}]){
   await page.click('[data-mode="redact"]'); await page.waitForTimeout(200);
   await page.setInputFiles('#file', path.join(root,'samples/sample-invoice.pdf'));
   await page.waitForTimeout(2500);
+  /* 0.4.2: whole page can fit the taller stage at fit-width, so zoom in
+     to get a page taller than the stage — that is the scroll case. */
+  await page.click('#zoomin'); await page.click('#zoomin'); await page.waitForTimeout(800);
   info = await stageInfo(page);
   check(`${tag} second PDF lands in Scroll again`, info.mode==='scroll',
     'mode='+info.mode);

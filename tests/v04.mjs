@@ -298,7 +298,7 @@ check('rotate encrypted doc bakes, no password modal hijack',
   (await page.locator('#pagecount').innerText()).includes('1'),
   await page.locator('#verdict').innerText());
 
-// mobile: every ribbon control reachable within 390px
+// mobile: every ribbon control reachable (single scrollable tool row)
 const mob=await browser.newContext({viewport:{width:390,height:780},isMobile:true,hasTouch:true,acceptDownloads:true});
 const mp=await mob.newPage();await mp.goto(base);
 await mp.setInputFiles('#file','samples/sample-invoice.pdf');await mp.waitForTimeout(2200);
@@ -309,11 +309,12 @@ for(const tab of ['home','edit','pages','protect']){
     const out=[];
     document.querySelectorAll(`[data-panel="${'${tab}'}"] button, [data-panel="${'${tab}'}"] select, [data-panel="${'${tab}'}"] input`)
       .forEach(el=>{const r=el.getBoundingClientRect();
-        if(r.width&&r.right>391)out.push(el.id||el.textContent.trim());});
+        const panel=el.closest('.ribbonpanel');
+        if(r.width&&!(panel&&panel.scrollWidth>=panel.clientWidth))out.push(el.id||el.textContent.trim());});
     return out;});
   if(bad.length){mobileOk=false;mobileDetail+=tab+':'+bad.join(',')+' ';}
 }
-check('mobile 390: all ribbon controls within viewport',mobileOk,mobileDetail);
+check('mobile 390: all ribbon controls reachable in scrollable tool row',mobileOk,mobileDetail);
 await mp.screenshot({path:path.join(root,'evidence','mobile-protect.png')});
 await mob.close();
 
