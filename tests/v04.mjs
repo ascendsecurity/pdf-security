@@ -43,6 +43,17 @@ const masked = multiPage(['password: ********','api key: [redacted]','token: xxx
 fs.writeFileSync('/tmp/v04-three.pdf',three);
 fs.writeFileSync('/tmp/v04-cred.pdf',cred);
 fs.writeFileSync('/tmp/v04-masked.pdf',masked);
+// credential-variants regression (0.4.3): 10 credential lines on ONE page;
+// a multi-word value must not swallow neighbouring credential lines.
+const variantLines=['password: hunter2x','Passwd = abc12345','pwd: xyz987',
+  'passcode: 8842','PIN: 1234','API key: sklive98765','api_key=ak987654321',
+  'secret: s3cr3tvalue','token = tok_abcdef123456','Private key: -----BEGIN'];
+const variantsPdf=pdf(['<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+  streamObj('BT /F1 13 Tf 56 740 Td 22 TL\n'+variantLines.map(l=>`(${l}) Tj T*`).join('\n')+'\nET'),
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']);
+fs.writeFileSync('/tmp/v04-variants.pdf',variantsPdf);
 fs.writeFileSync('/tmp/v04-one.pdf',multiPage(['DELTA merged page']));
 fs.writeFileSync('/tmp/v04-img.png',Buffer.from(
  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==','base64'));
@@ -114,6 +125,11 @@ check('corpus: The Quick Brown Fox captured',corpus.theQuick==='password: The Qu
 check('corpus: and-passphrase captured',corpus.andPhrase==='password: correct horse and battery',corpus.andPhrase);
 check('corpus: period ends value',corpus.period==='password: hunter2',corpus.period);
 check('corpus: stops before Email label',corpus.emailLabel==='password: alpha bravo',corpus.emailLabel);
+const variantCount=await page.evaluate(lines=>{
+  CREDENTIAL_RE.lastIndex=0;
+  return (lines.join(' ').match(CREDENTIAL_RE)||[]).length;
+},variantLines);
+check('corpus: 10 neighbouring credential lines all flagged',variantCount===10,'count='+variantCount);
 
 // open 3-page fixture: ribbon + thumbs + tabs
 await page.setInputFiles('#file','/tmp/v04-three.pdf');
@@ -235,6 +251,29 @@ if(dl){await dl.saveAs('/tmp/v04-cred-safe.pdf');
 await page.setInputFiles('#file','/tmp/v04-masked.pdf');await page.waitForTimeout(1800);
 const mf=await page.evaluate(()=>{document.body.classList.add('details');return document.querySelector('#flist').innerText;});
 check('masked values not flagged end-to-end',!/Password \/ credential/.test(mf),mf.replace(/\n/g,' ').slice(0,160));
+
+// credential-variants end-to-end: 10/10 flagged, redact-all covers all,
+// safe download bytes contain none of the values (0.4.3 regression)
+await page.setInputFiles('#file','/tmp/v04-variants.pdf');await page.waitForTimeout(1800);
+const vf=await page.evaluate(()=>{document.body.classList.add('details');return document.querySelector('#flist').innerText;});
+check('variants: 10/10 credential lines flagged end-to-end',
+  (vf.match(/Password \/ credential/g)||[]).length===10,
+  'count='+(vf.match(/Password \/ credential/g)||[]).length);
+await page.waitForTimeout(400);
+const vRedact=page.locator('#flist .redactall, #findings .redactall').first();
+if(await vRedact.isVisible().catch(()=>false))await vRedact.click();
+await page.waitForTimeout(600);
+check('variants: redact-all adds a box for every line',
+  await page.evaluate(()=>S.redactions.length)>=10,
+  'redactions='+await page.evaluate(()=>S.redactions.length));
+dlP=page.waitForEvent('download',{timeout:20000}).catch(()=>null);
+await page.click('#safebtn');await page.waitForTimeout(700);
+dl=await dlP;
+check('variants: make-safe download fires',!!dl,dl?dl.suggestedFilename():'none');
+if(dl){await dl.saveAs('/tmp/v04-variants-safe.pdf');
+  const vraw=fs.readFileSync('/tmp/v04-variants-safe.pdf').toString('latin1');
+  check('variants: safe output bytes contain no credential values',
+    !/hunter2x|abc12345|xyz987|8842|sklive98765|ak987654321|s3cr3tvalue|tok_abcdef123456|BEGIN/.test(vraw));}
 
 // EXIF/GPS in an added JPEG must not reach the export
 const jpegB64=await page.evaluate(async()=>{
