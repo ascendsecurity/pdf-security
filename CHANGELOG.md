@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.3 — 2026-12-30
+
+- Security fix: credential scan no longer swallows neighbouring
+  credential lines into a multi-word value. A page listing password,
+  passwd, pwd, passcode, PIN, API key, api_key, secret, token and
+  private key lines now flags all 10 (0.4.0–0.4.2 flagged 6), and
+  redact-all covers every value. Regression test added.
+
 ## 0.4.2 — 2026-12-30
 
 ### Fixed
