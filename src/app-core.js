@@ -207,7 +207,7 @@ async function loadBytes(bytes,name,password,opts){
     }
     /* thumbnail rail first, so page fit accounts for its width */
     thumbsBuilt=false;$('thumbs').textContent='';
-    if(window.innerWidth>820)$('thumbs').classList.add('show');else $('thumbs').classList.remove('show');
+    if(window.innerWidth>820&&window.innerHeight>520)$('thumbs').classList.add('show');else $('thumbs').classList.remove('show');
     $('safebtn').hidden=false;$('exportbtn').hidden=false;$('verdict').hidden=false;$('ribbon').hidden=false;$('statusbar').hidden=false;
     $('filemeta').textContent=name+' · '+fmtBytes(bytes.length);
     $('pagecount').textContent='/ '+doc.numPages;
@@ -218,7 +218,7 @@ async function loadBytes(bytes,name,password,opts){
       refreshFindings();renderFindings();}
     await showPage(1,true);
     setStatus('');
-    if(window.innerWidth>820)buildThumbs().then(()=>{thumbsBuilt=true;}).catch(()=>{});
+    if(window.innerWidth>820&&window.innerHeight>520)buildThumbs().then(()=>{thumbsBuilt=true;}).catch(()=>{});
     syncBarsBtn();
     document.body.classList.remove('details');
     if(scanFailed)banner('Scan did not finish — results are unknown, not clean.','warn');
